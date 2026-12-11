@@ -21,9 +21,18 @@ export interface Config {
   maxSnapshotChars: number;
 }
 
+/** Port files and logs of cloak-cli daemons, one per session name. */
+export const SESSIONS_DIR = join(homedir(), ".cloak-mcp", "sessions");
+
+export function sessionFile(name: string, ext: "json" | "log"): string {
+  if (!/^[\w-]+$/.test(name)) throw new Error("Session names may only contain letters, digits, _ and -.");
+  return join(SESSIONS_DIR, `${name}.${ext}`);
+}
+
 const HELP = `cloak-mcp — MCP server for CloakBrowser stealth Chromium
 
-  --headless                 Run without a window (default: headed)
+  --headed                   Open a browser window (default: headless)
+  --headless                 Run without a window (the default; kept so old commands still work)
   --no-humanize              Disable human-like mouse/keyboard (default: on)
   --fingerprint-seed <int>   Fingerprint seed for ephemeral sessions (profiles store their own)
   --profile <name|path>      Start in a persistent profile (default: ephemeral)
@@ -40,7 +49,7 @@ const HELP = `cloak-mcp — MCP server for CloakBrowser stealth Chromium
 
 export function parseArgs(argv: string[]): Config {
   const cfg: Config = {
-    headless: false,
+    headless: true,
     humanize: true,
     profilesRoot: process.env.CLOAKBROWSER_PROFILES_DIR ?? join(homedir(), ".cloak-browser-mcp", "profiles"),
     geoip: false,

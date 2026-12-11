@@ -4,7 +4,7 @@
   "private": true,
   "description": "Lean MCP server for CloakBrowser stealth Chromium: AI aria snapshots, humanized input, dialog-aware actions, runtime profile switching.",
   "type": "module",
-  "bin": { "cloak-mcp": "dist/index.js" },
+  "bin": { "cloak-mcp": "dist/index.js", "cloak-cli": "dist/cli.js" },
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "tsc",

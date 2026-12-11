@@ -95,6 +95,10 @@ claude mcp add cloakbrowser -s user -- node /ABS/PATH/cloak-mcp/dist/index.js --
 
 Then run `/mcp` in Claude Code (or restart it) and check that `cloakbrowser` shows as connected.
 
+The browser runs headless by default (since the CLI transport commit); add `--headed` to the command above to watch
+it work. A registration that passes only `--fingerprint-seed`, like this one, runs headless after a rebuild with no
+config change.
+
 **Cursor**: add this to `~/.cursor/mcp.json` (`%USERPROFILE%\.cursor\mcp.json` on Windows):
 
 ```json
@@ -112,8 +116,8 @@ Then run `/mcp` in Claude Code (or restart it) and check that `cloakbrowser` sho
 
 ### 5. Check that it works
 
-Ask the agent: *"Use cloakbrowser to run cloak_stealth_audit with probe sannysoft."* A browser window should open, and
-every check should come back as passed.
+Ask the agent: *"Use cloakbrowser to run cloak_stealth_audit with probe sannysoft."* Every check should come back as
+passed (with `--headed`, you also see the window open).
 
 ### Updating
 
@@ -125,8 +129,8 @@ Then reconnect the server in your client (`/mcp` in Claude Code).
 
 ### Platform notes
 
-- **Linux without a display (servers, WSL without GUI):** add `--headless`. If Chromium fails with missing `.so`
-  libraries, install them with `sudo npx playwright-core install-deps chromium`.
+- **Linux without a display (servers, WSL without GUI):** headless is the default, so nothing to add. If Chromium
+  fails with missing `.so` libraries, install them with `sudo npx playwright-core install-deps chromium`.
 - **macOS:** if Gatekeeper blocks the downloaded binary, run `npx cloakbrowser info` from the repo to diagnose.
 - **Logins don't carry over between computers.** Profiles live in `~/.cloak-browser-mcp/profiles/` on each machine,
   so log in again on the new one. Don't copy profile folders between machines: the fingerprint would no longer
@@ -138,7 +142,8 @@ Then reconnect the server in your client (`/mcp` in Claude Code).
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--headless` | off (headed) | Run without a visible window |
+| `--headed` | off (headless) | Open a visible browser window |
+| `--headless` | on | Run without a window; the default, kept so older commands still work |
 | `--no-humanize` | humanize on | Turn off human-like mouse paths and typing cadence |
 | `--fingerprint-seed <int>` | random | Fingerprint seed for ephemeral sessions (profiles store their own) |
 | `--profile <name\|path>` | ephemeral | Start in a persistent profile |
@@ -150,6 +155,27 @@ Then reconnect the server in your client (`/mcp` in Claude Code).
 | `--caps <list\|all>` | none | Extra tools: `network`, `storage`, `coords` |
 | `--action-timeout <ms>` | 10000 | Per-action timeout |
 | `--max-snapshot-chars <n>` | 30000 | Truncate full snapshots beyond this |
+
+## CLI (one browser per agent)
+
+The MCP server is one process, and so one browser, per Claude Code session. Subagents that share it clobber each
+other's tabs. `dist/cli.js` runs the same tools from the shell against a daemon per session name, each with its own
+browser:
+
+```bash
+node /ABS/PATH/cloak-mcp/dist/cli.js --session research-1 browser_navigate '{"url":"https://example.com"}'
+node /ABS/PATH/cloak-mcp/dist/cli.js --session research-1 browser_find '{"text":"Learn more"}'
+node /ABS/PATH/cloak-mcp/dist/cli.js --session research-1 browser_close      # also stops the daemon
+node /ABS/PATH/cloak-mcp/dist/cli.js sessions                                # what is running
+```
+
+The first call spawns `dist/daemon.js` detached; it listens on 127.0.0.1, writes `{port, pid}` to
+`~/.cloak-mcp/sessions/<name>.json` and logs to `<name>.log` there. Requests are newline-delimited JSON
+(`{tool, args}` in, the tool result out) and are dispatched exactly as the MCP server does. The daemon exits on
+`browser_close` or after `--idle-minutes` (default 15) without a call. Tool arguments are one JSON object, or
+`@file.json` when shell quoting gets in the way. Server flags (`--headed`, `--profile`, ...) go after the tool and
+its arguments and only matter on the call that starts the daemon. A Claude Code skill for this lives in
+`~/.claude/skills/cloak-browser-cli/`.
 
 ## Tools
 
