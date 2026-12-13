@@ -239,3 +239,6 @@ visible window, omitted means the server default), `cloak_stealth_audit`
   server relaunches if a human closes the window.
 - **Each profile pins its fingerprint seed** in `<profile>/.cloak-mcp.json`, so a logged-in identity always presents
   the same device.
+- **A profile opens in one browser at a time.** On Windows, a profile already open elsewhere (another MCP client,
+  agent session or Kairos) is refused before launching, instead of handing the launch to that browser, which would
+  open a window there showing its tabs.

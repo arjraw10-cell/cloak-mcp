@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import type { BrowserContext, Dialog, FileChooser, Page } from "playwright-core";
 import type { Config } from "./config.js";
@@ -15,6 +15,19 @@ export interface NetworkEntry {
 }
 
 const BUFFER_LIMIT = 500;
+
+/**
+ * A running Chromium holds <profile>/lockfile open exclusively (Windows). Launching anyway hands off to
+ * that browser: a window opens there, showing its tabs, and the launch fails. Elsewhere the file is absent.
+ */
+function profileInUse(dir: string): boolean {
+  try {
+    closeSync(openSync(join(dir, "lockfile"), "r+"));
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EBUSY";
+  }
+  return false;
+}
 
 /** One browser per server process. Tool calls are serialized so concurrent callers can't interleave. */
 export class Session {
@@ -184,6 +197,11 @@ export class Session {
             launchOptions: { chromiumSandbox: true },
           }
         : {};
+    if (this.profileDir && profileInUse(this.profileDir)) {
+      throw new Error(
+        `Profile "${basename(this.profileDir)}" is in use by another browser (another MCP client, agent session or Kairos). Close it there, or use a different profile.`,
+      );
+    }
     let ctx: BrowserContext;
     try {
       ctx = this.profileDir
