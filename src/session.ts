@@ -34,9 +34,12 @@ export class Session {
   lastSnapshot?: { page: Page; url: string; keys: Set<string> };
   /** Profile directory in use, or undefined for an ephemeral session. */
   profileDir?: string;
+  /** Starts as the server flag; cloak_profile can relaunch headed for one browser. */
+  headless: boolean;
 
   constructor(readonly cfg: Config) {
     if (cfg.profile) this.profileDir = this.resolveProfile(cfg.profile);
+    this.headless = cfg.headless;
   }
 
   serialize<T>(fn: () => Promise<T>): Promise<T> {
@@ -108,10 +111,14 @@ export class Session {
     await ctx?.close().catch(() => undefined);
   }
 
-  /** Switch to a named profile (undefined = ephemeral). Relaunches the browser. */
-  async useProfile(nameOrPath: string | undefined): Promise<void> {
+  /**
+   * Switch to a named profile (undefined = ephemeral). Relaunches the browser, with a window
+   * if headed is true; omitted means the server default (--headed / headless).
+   */
+  async useProfile(nameOrPath: string | undefined, headed?: boolean): Promise<void> {
     await this.close();
     this.profileDir = nameOrPath ? this.resolveProfile(nameOrPath) : undefined;
+    this.headless = headed === undefined ? this.cfg.headless : !headed;
     await this.ensureContext();
   }
 
@@ -157,7 +164,7 @@ export class Session {
     const cb = await import("cloakbrowser");
     const seed = this.profileDir ? this.profileSeed(this.profileDir) : this.cfg.seed;
     const opts = {
-      headless: this.cfg.headless,
+      headless: this.headless,
       humanize: this.cfg.humanize,
       geoip: this.cfg.geoip,
       proxy: this.cfg.proxy,

@@ -184,7 +184,8 @@ its arguments and only matter on the call that starts the daemon. A Claude Code 
 `browser_scroll`, `browser_wait_for`, `browser_take_screenshot`, `browser_evaluate`, `browser_tabs`,
 `browser_handle_dialog`, `browser_file_upload`, `browser_console_messages`, `browser_close`
 
-**Cloak:** `cloak_profile` (`list` / `use <name>` / `ephemeral`, switches at runtime), `cloak_stealth_audit`
+**Cloak:** `cloak_profile` (`list` / `use <name>` / `ephemeral`, switches at runtime; `headed: true` relaunches with a
+visible window, omitted means the server default), `cloak_stealth_audit`
 (in-page checks, or a public probe: sannysoft, creepjs, browserscan, fingerprintjs)
 
 **Opt-in:** `browser_network_requests` (`network`), `browser_storage_state` (`storage`), `browser_mouse_click_xy` (`coords`)

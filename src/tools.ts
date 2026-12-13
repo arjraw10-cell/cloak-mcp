@@ -314,17 +314,21 @@ export const tools: Tool[] = [
   {
     name: "cloak_profile",
     description:
-      "Persistent profiles keep logins, cookies and a fixed fingerprint. list shows them; use relaunches the browser in a profile (created if new); ephemeral relaunches with a throwaway one. Only use a profile when the task needs a login.",
-    schema: z.object({ action: z.enum(["list", "use", "ephemeral"]), name: z.string().optional() }),
+      "Persistent profiles keep logins, cookies and a fixed fingerprint. list shows them; use relaunches the browser in a profile (created if new); ephemeral relaunches with a throwaway one. Only use a profile when the task needs a login. The browser is headless unless headed: true (a visible window, e.g. for the user to log in); omitting headed returns to the server default.",
+    schema: z.object({
+      action: z.enum(["list", "use", "ephemeral"]),
+      name: z.string().optional(),
+      headed: z.boolean().optional().describe("use/ephemeral: true opens a visible window, false headless; omit for the server default"),
+    }),
     handler: async (s, a) => {
       if (a.action === "list") {
         const names = s.listProfiles();
-        const active = s.profileDir ?? "(ephemeral)";
+        const active = `${s.profileDir ?? "(ephemeral)"}${s.launched ? (s.headless ? ", headless" : ", headed") : ""}`;
         return text(`Active: ${active}\nProfiles in ${s.cfg.profilesRoot}:\n${names.map((n) => `  ${n}`).join("\n") || "  (none)"}`);
       }
       if (a.action === "use" && !a.name) return text("Pass name for action=use.", true);
-      await s.useProfile(a.action === "use" ? a.name : undefined);
-      return text(`Relaunched in ${s.profileDir ?? "an ephemeral profile"}.\n\n${await pageState(s)}`);
+      await s.useProfile(a.action === "use" ? a.name : undefined, a.headed);
+      return text(`Relaunched ${s.headless ? "headless" : "headed"} in ${s.profileDir ?? "an ephemeral profile"}.\n\n${await pageState(s)}`);
     },
   },
   {
